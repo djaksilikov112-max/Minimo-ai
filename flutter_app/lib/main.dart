@@ -275,7 +275,7 @@ class _Home extends StatelessWidget {
       ...tasks.where((x)=>x['done']!=true).take(5).map((x)=>Card(child:ListTile(leading:const Icon(Icons.circle_outlined,color:orange),title:Text(x['title']?.toString()??''),subtitle:Text(x['priority']?.toString()??'oddiy')))),
     ]));
   }
-  Widget _stat(String label,int value,IconData icon)=>Expanded(child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:orange),Text(value.toString(),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(fontSize:12,color:Colors.black54))]))));
+  Widget _stat(String label,int value,IconData icon)=>Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:orange),Text(value.toString(),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(fontSize:12,color:Colors.black54))])));
 }
 
 class _Tasks extends StatelessWidget {
@@ -327,12 +327,13 @@ Future<void> _planDialog(BuildContext context,Future<void> Function(String,Strin
 class _Memories extends StatelessWidget {
   const _Memories({required this.items,required this.add,required this.remove});
   final List<Map<String,dynamic>> items;
-  final Future<void> Function(String,String) add,remove;
+  final Future<void> Function(String,String) add;
+  final Future<void> Function(Map<String,dynamic>) remove;
   @override
   Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Xotira',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800)),
     FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:orange,foregroundColor:Colors.black),onPressed:()=>_memoryDialog(context,add),icon:const Icon(Icons.add),label:const Text('Xotiraga yozish')),
-    ...items.map((x)=>Card(child:ListTile(leading:const Icon(Icons.lightbulb,color:orange),title:Text(x['content']?.toString()??''),subtitle:Text(x['category']?.toString()??''),trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>remove(x['id'].toString(),'__id__'))))),
+    ...items.map((x)=>Card(child:ListTile(leading:const Icon(Icons.lightbulb,color:orange),title:Text(x['content']?.toString()??''),subtitle:Text(x['category']?.toString()??''),trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>remove(x))))),
   ]);
 }
 
