@@ -1,0 +1,58 @@
+name: Build MINIMO Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'flutter_app/**'
+      - '.github/workflows/minimo-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android project
+        working-directory: flutter_app
+        run: flutter create . --platforms=android --org uz.minimo --project-name minimo
+      - name: Add Supabase auth deep link
+        working-directory: flutter_app
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          block = '''
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="minimo" android:host="login-callback" />
+                  </intent-filter>
+          '''
+          if 'android:scheme="minimo"' not in s:
+              s = s.replace('</activity>', block + '\\n            </activity>', 1)
+          p.write_text(s)
+          PY
+      - name: Install packages
+        working-directory: flutter_app
+        run: flutter pub get
+      - name: Analyze
+        working-directory: flutter_app
+        run: flutter analyze
+      - name: Build release APK
+        working-directory: flutter_app
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minimo-android-release
+          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
