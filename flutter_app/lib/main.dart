@@ -114,16 +114,13 @@ class _MainPageState extends State<MainPage> {
     setState(() => busy = true);
     try {
       final id = sb.auth.currentUser!.id;
-      final r = await Future.wait([
-        sb.from('tasks').select().order('created_at'),
-        sb.from('plan_items').select().order('plan_date'),
-        sb.from('memories').select().order('created_at', ascending: false),
-        sb.from('profiles').select().eq('id', id).maybeSingle(),
-      ]);
-      tasks = List<Map<String,dynamic>>.from(r[0]);
-      plans = List<Map<String,dynamic>>.from(r[1]);
-      memories = List<Map<String,dynamic>>.from(r[2]);
-      final profile = r[3] as Map<String,dynamic>?;
+      final taskRows = await sb.from('tasks').select().order('created_at');
+      final planRows = await sb.from('plan_items').select().order('plan_date');
+      final memoryRows = await sb.from('memories').select().order('created_at', ascending: false);
+      final profile = await sb.from('profiles').select().eq('id', id).maybeSingle();
+      tasks = List<Map<String,dynamic>>.from(taskRows);
+      plans = List<Map<String,dynamic>>.from(planRows);
+      memories = List<Map<String,dynamic>>.from(memoryRows);
       name = (profile?['name'] ?? sb.auth.currentUser?.userMetadata?['name'] ?? 'MINIMO').toString();
       persona = (sb.auth.currentUser?.userMetadata?['persona'] ?? 'calm').toString();
       try {
