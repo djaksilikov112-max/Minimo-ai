@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
 
 const supabaseUrl = 'https://isyqbtokjwbiphjhowxj.supabase.co';
 const supabaseKey = 'sb_publishable_FMRbtT0Be_ZRgN2SAF8PVQ_ON7mFLCD';
@@ -61,7 +62,7 @@ class _LoginPageState extends State<LoginPage> {
     await sb.auth.signInWithPassword(email: email.text.trim(), password: password.text);
   });
   Future<void> sendCode() => run(() async {
-    if (email.text.trim().isEmpty) throw const AuthException('Emailni kiriting.');
+    if (email.text.trim().isEmpty) throw Exception('Emailni kiriting.');
     await sb.auth.signInWithOtp(email: email.text.trim(), shouldCreateUser: false, emailRedirectTo: authRedirect);
     if (mounted) setState(() { sent = true; message = 'Kod emailingizga yuborildi.'; });
   });
@@ -387,7 +388,7 @@ class _ChatPageState extends State<ChatPage>{
     final text=input.text.trim();if(text.isEmpty||loading)return;input.clear();
     setState(()=>messages.add({'role':'user','text':text}));setState(()=>loading=true);
     try{
-      cid??=DateTime.now().microsecondsSinceEpoch.toString();
+      cid??=const Uuid().v4();
       if(messages.length==1)await sb.from('conversations').insert({'id':cid,'title':text.length>48?text.substring(0,48):text});
       final hist=messages.map((m)=>{'role':m['role'],'text':m['text']}).toList();
       final r=await sb.functions.invoke('chat',body:{'messages':hist,'persona':widget.persona,'voice':false});
