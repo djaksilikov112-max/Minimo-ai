@@ -55,6 +55,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin
           mkdir -p flutter_app/android/app/src/main/res/drawable
+          mkdir -p flutter_app/android/app/src/main/res/mipmap-anydpi-v26
           for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
             set -- $spec
             mkdir -p flutter_app/android/app/src/main/res/mipmap-$1
