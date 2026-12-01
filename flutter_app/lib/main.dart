@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 const supabaseUrl = 'https://isyqbtokjwbiphjhowxj.supabase.co';
 const supabaseKey = 'sb_publishable_FMRbtT0Be_ZRgN2SAF8PVQ_ON7mFLCD';
 const authRedirect = 'minimo://login-callback/';
 const orange = Color(0xFFF28C28);
+const secureStorage = FlutterSecureStorage();
 final sb = Supabase.instance.client;
 
 Future<void> main() async {
@@ -49,9 +51,40 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final email = TextEditingController(), password = TextEditingController(), code = TextEditingController();
-  bool busy = false, sent = false;
+  final email = TextEditingController(text: 'djaksilikov112@gmail.com'), password = TextEditingController(), code = TextEditingController();
+  bool busy = false, sent = false, rememberPassword = true;
   String message = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedLogin();
+  }
+
+  Future<void> _loadSavedLogin() async {
+    try {
+      final savedEmail = await secureStorage.read(key: 'minimo_login_email');
+      final savedPassword = await secureStorage.read(key: 'minimo_login_password');
+      if (!mounted) return;
+      if (savedEmail != null && savedEmail.isNotEmpty) email.text = savedEmail;
+      if (savedPassword != null && savedPassword.isNotEmpty) password.text = savedPassword;
+    } catch (_) {
+      // Secure storage may be unavailable on some devices; manual login remains available.
+    }
+  }
+
+  Future<void> _saveLoginDetails() async {
+    try {
+      await secureStorage.write(key: 'minimo_login_email', value: email.text.trim());
+      if (rememberPassword && password.text.isNotEmpty) {
+        await secureStorage.write(key: 'minimo_login_password', value: password.text);
+      } else {
+        await secureStorage.delete(key: 'minimo_login_password');
+      }
+    } catch (_) {
+      if (mounted) setState(() => message = 'Kirish amalga oshdi, lekin parolni qurilmada saqlab bo‘lmadi.');
+    }
+  }
   Future<void> run(Future<void> Function() fn) async {
     setState(() { busy = true; message = ''; });
     try { await fn(); } on AuthException catch (e) { if (mounted) setState(() => message = e.message); }
@@ -60,6 +93,7 @@ class _LoginPageState extends State<LoginPage> {
   }
   Future<void> login() => run(() async {
     await sb.auth.signInWithPassword(email: email.text.trim(), password: password.text);
+    await _saveLoginDetails();
   });
   Future<void> sendCode() => run(() async {
     if (email.text.trim().isEmpty) throw Exception('Emailni kiriting.');
@@ -82,7 +116,16 @@ class _LoginPageState extends State<LoginPage> {
     TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email')),
     const SizedBox(height: 10),
     TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Parol')),
-    const SizedBox(height: 12),
+    CheckboxListTile(
+      contentPadding: EdgeInsets.zero,
+      value: rememberPassword,
+      activeColor: orange,
+      onChanged: busy ? null : (v) => setState(() => rememberPassword = v ?? false),
+      title: const Text('Parolni ushbu telefonda xavfsiz saqlash'),
+      subtitle: const Text('Faqat muvaffaqiyatli kirgandan keyin saqlanadi.'),
+      controlAffinity: ListTileControlAffinity.leading,
+    ),
+    const SizedBox(height: 6),
     FilledButton(onPressed: busy ? null : login, style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.black, padding: const EdgeInsets.all(15)), child: Text(busy ? 'Kutilmoqda…' : 'Kirish')),
     OutlinedButton(onPressed: busy ? null : sendCode, child: const Text('Mavjud emailga kod yuborish')),
     if (sent) ...[
