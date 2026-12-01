@@ -59,6 +59,7 @@ jobs:
             set -- $spec
             mkdir -p flutter_app/android/app/src/main/res/mipmap-$1
             rsvg-convert -w $2 -h $2 flutter_app/assets/minimo_launcher.svg > flutter_app/android/app/src/main/res/mipmap-$1/ic_launcher.png
+            cp flutter_app/android/app/src/main/res/mipmap-$1/ic_launcher.png flutter_app/android/app/src/main/res/mipmap-$1/ic_launcher_round.png
           done
           mkdir -p flutter_app/android/app/src/main/res/drawable
           cat > flutter_app/android/app/src/main/res/drawable/ic_launcher_background.xml <<'EOF'
