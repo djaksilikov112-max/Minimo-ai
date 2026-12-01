@@ -50,6 +50,40 @@ jobs:
               s = s.replace('</activity>', block + '\\n            </activity>', 1)
           p.write_text(s)
           PY
+      - name: Generate MINIMO launcher icons
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p flutter_app/android/app/src/main/res/drawable
+          for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+            set -- $spec
+            mkdir -p flutter_app/android/app/src/main/res/mipmap-$1
+            rsvg-convert -w $2 -h $2 flutter_app/assets/minimo_launcher.svg > flutter_app/android/app/src/main/res/mipmap-$1/ic_launcher.png
+          done
+          mkdir -p flutter_app/android/app/src/main/res/drawable
+          cat > flutter_app/android/app/src/main/res/drawable/ic_launcher_background.xml <<'EOF'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#FFF6E9" />
+          </shape>
+          EOF
+          cat > flutter_app/android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="432" android:viewportHeight="432">
+              <path android:fillColor="#FFF6E9" android:pathData="M0,0h432v432h-432z"/>
+              <path android:fillColor="#FF8A00" android:pathData="M48,40h336a32,32 0,0 1,32 32v288a32,32 0,0 1,-32 32h-336a32,32 0,0 1,-32 -32v-288a32,32 0,0 1,32 -32z"/>
+              <path android:fillColor="#FFF6E9" android:pathData="M80,72h272a24,24 0,0 1,24 24v240a24,24 0,0 1,-24 24h-272a24,24 0,0 1,-24 -24v-240a24,24 0,0 1,24 -24z"/>
+              <path android:fillColor="#FF9D00" android:pathData="M104,286 L174,172 Q191,145 218,163 L249,185 Q264,195 278,177 L294,156 Q317,125 343,146 Q359,159 366,191 L385,276 Q391,306 365,313 Q338,320 331,291 L315,222 Q310,201 295,220 L257,269 Q239,292 214,274 L189,256 Q178,248 169,263 L136,316 Q119,343 95,326 Q77,312 104,286z"/>
+              <path android:fillColor="#FF4B16" android:pathData="M108,289 L178,175 Q195,148 222,166 L253,188 Q268,198 282,180 L298,159 Q321,128 347,149 Q363,162 370,194 L389,279 Q395,309 369,316 Q342,323 335,294 L319,225 Q314,204 299,223 L261,272 Q243,295 218,277 L193,259 Q182,251 173,266 L140,319 Q123,346 99,329 Q81,315 108,289z"/>
+              <path android:fillColor="#FF8A00" android:pathData="M351,78 L360,106 L388,115 L360,124 L351,152 L342,124 L314,115 L342,106z"/>
+          </vector>
+          EOF
+          cat > flutter_app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+          cp flutter_app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml flutter_app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
       - name: Install packages
         working-directory: flutter_app
         run: flutter pub get
