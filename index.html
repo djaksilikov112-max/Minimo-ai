@@ -103,6 +103,34 @@ textarea{width:100%;height:150px;background:var(--gl);color:var(--tx);border:1px
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:10px 16px;border-radius:14px;z-index:60;display:none;max-width:90%}
 @media(max-width:900px){.app{display:block;padding:14px 14px 0}aside{display:none}.wrap{padding-bottom:110px;max-width:none}nav{display:flex}nav.hid{display:none}.comp{bottom:10px}.big{font-size:30px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* MINIMO calendar & planning refresh */
+.calendar-hero{background:linear-gradient(135deg,#fff 0%,#fff7ec 55%,#ffe4c5 100%);color:#25201b;border:1px solid rgba(242,140,40,.16);padding:20px}
+.calendar-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.calendar-month{font:700 23px 'Bricolage Grotesque';text-transform:capitalize}
+.cal-nav{display:flex;gap:7px}.cal-nav button{width:36px;height:36px;border:1px solid rgba(40,30,20,.1);border-radius:12px;background:#fff;color:#29231e}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:17px}
+.cal-weekday{text-align:center;color:#9a8d7d;font-size:10px;font-weight:800;padding:4px 0}
+.cal-day{min-width:0;aspect-ratio:1;border:0;border-radius:14px;background:rgba(255,255,255,.72);color:#3b332b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:700;font-size:13px}
+.cal-day.muted{opacity:.28}.cal-day.today{outline:1.5px solid #f28c28}.cal-day.selected{background:#28221d;color:#fff;box-shadow:0 5px 14px rgba(30,20,10,.16)}
+.cal-dots{display:flex;gap:3px;height:5px}.cal-dots i{width:4px;height:4px;border-radius:50%;background:#f28c28}.cal-day.selected .cal-dots i{background:#ffd19a}
+.cal-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.cal-stat{background:rgba(255,255,255,.75);border:1px solid rgba(40,30,20,.06);border-radius:15px;padding:10px;text-align:center}
+.cal-stat b{display:block;font:700 21px 'Bricolage Grotesque'}.cal-stat span{font-size:10px;color:#8e8173}
+.day-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 4px 8px}
+.day-head h3{font-size:19px}.plan-item{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--ln)}.plan-item:last-child{border:0}
+.plan-time{width:52px;flex:none;font:700 14px 'Bricolage Grotesque';color:var(--orh)}
+.plan-line{width:3px;align-self:stretch;border-radius:5px;background:var(--ot);flex:none}
+.plan-add{display:grid;grid-template-columns:105px 1fr auto;gap:8px;align-items:center}
+.quick-ideas{display:flex;gap:8px;overflow:auto;padding:9px 2px 3px;scrollbar-width:none}.quick-ideas button{white-space:nowrap;border:1px solid var(--ln);border-radius:999px;background:var(--gl);padding:9px 13px;font-size:12px;font-weight:700}
+.task-hero{background:linear-gradient(135deg,#fff,#fff0dc);color:#28211b;border:1px solid rgba(242,140,40,.15)}
+.task-compose{display:grid;grid-template-columns:1fr auto;gap:8px}.task-compose input{background:#fff}
+.task-filters{display:flex;gap:7px;overflow:auto;padding:4px 0 10px}.task-filter{border:1px solid var(--ln);background:var(--gl);border-radius:999px;padding:8px 13px;font-size:12px;font-weight:700;white-space:nowrap}.task-filter.active{background:#28221d;color:#fff}
+.task-card{display:flex;align-items:center;gap:11px;padding:13px;border:1px solid var(--ln);border-radius:18px;margin:8px 0;background:var(--gl)}
+.task-card .task-copy{flex:1;min-width:0}.task-card .task-title{font-weight:700;overflow-wrap:anywhere}.task-card .task-meta{font-size:11px;color:var(--mu);margin-top:4px}
+.task-tag{font-size:10px;font-weight:800;border-radius:99px;padding:4px 8px;background:var(--ot);color:var(--orh)}
+.task-card.completed{opacity:.62}
+@media(max-width:520px){.calendar-hero{padding:15px}.cal-grid{gap:4px}.cal-day{border-radius:11px;font-size:12px}.plan-add{grid-template-columns:88px 1fr}.plan-add .btn{grid-column:1/-1}.calendar-month{font-size:20px}.cal-stat b{font-size:18px}}
 </style></head><body>
 <div id='root'></div>
 <svg width='0' height='0' style='position:absolute' aria-hidden='true'><defs>
@@ -184,6 +212,7 @@ const tile=(i,t,sub,p,v)=>`<button class='card tile' data-a='go' data-id='${v}'>
 
 const FEXP=['Oziq-ovqat','Transport','Uy-joy','Kommunal','Oʻqish','Salomatlik','Koʻngilochar','Kiyim','Boshqa'],FINC=['Maosh','Biznes','Sovgʻa','Boshqa'];
 let ftype='expense',fmo=0;
+let calOffset=0,calSelected=today(),taskFilter='all';
 const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const mkey=o=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+o);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
 function finM(mk){const tx=S.tx.filter(x=>x.d.startsWith(mk)).sort((a,b)=>b.d.localeCompare(a.d)),ex=tx.filter(x=>x.kind==='expense'),bc={};ex.forEach(x=>{bc[x.cat]=(bc[x.cat]||0)+x.amt});
@@ -238,12 +267,40 @@ return `<h1 class='big' style='margin-top:6px'>Xotira</h1><p class='mu' style='m
 <div class='card'>${S.memory.map(m=>`<div class='row'><span class='chip'>${m.cat}</span><div class='g'>${ed===m.id?`<input id='m-ed' value='${esc(m.txt)}'>`:esc(m.txt)}</div>${ed===m.id?`<button class='btn' data-a='savemem' data-id='${m.id}'>Saqlash</button>`:`<button class='ib mini' data-a='editmem' data-id='${m.id}' aria-label='Tahrirlash'>${ic('edit',16)}</button>`}<button class='ib mini' data-a='delmem' data-id='${m.id}' aria-label='Oʻchirish'>${ic('trash',16)}</button></div>`).join('')||empty('mem','Xotira boʻsh. Yuqoridan birinchi yozuvni qoʻshing.')}</div>
 <div class='f' style='margin-top:14px'><button class='btn s' data-a='expo'>Eksport (JSON)</button></div>${exp?`<div class='card'><textarea readonly onfocus='this.select()'>${esc(exp)}</textarea><button class='btn' data-a='copy'>Nusxalash</button></div>`:''}`}
 
-function planV(){const t=today(),pl=S.plan.filter(x=>x.d===t).sort((a,b)=>a.t.localeCompare(b.t));
-return `<h1 class='big' style='margin-top:6px'>Kunlik reja</h1><p class='mu' style='margin:4px 4px 0'>${dateStr()}</p><div class='card'><div class='f'><input id='p-t' type='time' value='09:00' style='flex:none;width:auto'><input id='p-txt' placeholder='Nima qilasiz?'><button class='btn' data-a='addplan'>Qoʻshish</button></div></div>
-<div class='card'>${pl.map(x=>`<div class='row'><button class='ck ${x.done?'on':''}' data-a='tglp' data-id='${x.id}' aria-label='Bajarildi'>${x.done?ic('check',15):''}</button><b class='tm'>${x.t}</b><div class='g ${x.done?'done':''}'>${esc(x.txt)}</div><button class='ib mini' data-a='delplan' data-id='${x.id}' aria-label='Oʻchirish'>${ic('trash',16)}</button></div>`).join('')||empty('plan','Bugun uchun reja yoʻq. Birinchi blokni qoʻshing.')}</div>`}
+function calDate(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d)}
+function calView(){
+ const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+calOffset);
+ const y=base.getFullYear(),m=base.getMonth(),monthName=MO[m]+' '+y;
+ const first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prevDays=new Date(y,m,0).getDate();
+ const cells=[];
+ for(let i=0;i<42;i++){let day,dt,muted=false;if(i<first){day=prevDays-first+i+1;dt=calDate(y,m-1,day);muted=true}else if(i>=first+days){day=i-first-days+1;dt=calDate(y,m+1,day);muted=true}else{day=i-first+1;dt=calDate(y,m,day)}
+ const count=S.plan.filter(x=>x.d===dt).length+S.tasks.filter(x=>!x.done&&x.due===dt).length;
+ cells.push(`<button class="cal-day ${muted?'muted':''} ${dt===today()?'today':''} ${dt===calSelected?'selected':''}" data-a="calpick" data-id="${dt}"><span>${day}</span><span class="cal-dots">${count?'<i></i>'.repeat(Math.min(3,count)):''}</span></button>`)}
+ const names=['Du','Se','Ch','Pa','Ju','Sh','Ya'];
+ return `<div class="card calendar-hero"><div class="calendar-top"><div><div class="mu" style="color:#8e8173">MINIMO CALENDAR</div><div class="calendar-month">${monthName}</div></div><div class="cal-nav"><button data-a="calmove" data-id="-1" aria-label="Oldingi oy">‹</button><button data-a="calmove" data-id="1" aria-label="Keyingi oy">›</button></div></div><div class="cal-grid">${names.map(n=>`<div class="cal-weekday">${n}</div>`).join('')}${cells.join('')}</div><div class="cal-summary"><div class="cal-stat"><b>${S.plan.filter(x=>x.d===calSelected).length}</b><span>Rejalar</span></div><div class="cal-stat"><b>${S.tasks.filter(x=>!x.done&&x.due===calSelected).length}</b><span>Vazifalar</span></div><div class="cal-stat"><b>${S.plan.filter(x=>x.d===calSelected&&x.done).length}</b><span>Bajarildi</span></div></div></div>` }
+function planV(){
+ const pl=S.plan.filter(x=>x.d===calSelected).sort((a,b)=>a.t.localeCompare(b.t));
+ const dt=new Date(calSelected+'T12:00:00'),dayLabel=DY[dt.getDay()]+', '+dt.getDate()+' '+MO[dt.getMonth()];
+ const pct=pl.length?Math.round(pl.filter(x=>x.done).length/pl.length*100):0;
+ const ideas=[['📚','Kitob oʻqish','19:00'],['🎓','Dars tayyorlash','16:00'],['🏃','Sport','07:00'],['🧹','Xonani tartiblash','18:00'],['🧘','Dam olish','21:00']];
+ return `<div class="tr"><div class="g"><div class="mu">MINIMO · REJALASHTIRISH</div><h1 class="big" style="margin:3px 0 0">Kalendar</h1><p class="mu" style="margin:4px 0">Kuningizni ko‘ring, tanlang va tartiblang.</p></div><span class="tb">${ic('plan',23)}</span></div>
+ ${calView()}
+ <div class="day-head"><h3>${dayLabel}</h3><span class="chip">${pct}% bajarildi</span></div>
+ <div class="card"><div class="plan-add"><input id="p-t" type="time" value="09:00"><input id="p-txt" maxlength="180" placeholder="Rejaga nima qoʻshamiz?"><button class="btn" data-a="addplan">+ Qoʻshish</button></div><div class="mu" style="margin-top:8px">Yoki tayyor gʻoyalardan birini tanlang:</div><div class="quick-ideas">${ideas.map((x,i)=>`<button data-a="quickplan" data-id="${i}">${x[0]} ${x[1]}</button>`).join('')}</div></div>
+ <div class="card">${pl.map(x=>`<div class="plan-item"><button class="ck ${x.done?'on':''}" data-a="tglp" data-id="${x.id}" aria-label="Bajarildi">${x.done?ic('check',15):''}</button><b class="plan-time">${x.t}</b><span class="plan-line"></span><div class="g ${x.done?'done':''}">${esc(x.txt)}</div><button class="ib mini" data-a="delplan" data-id="${x.id}" aria-label="Oʻchirish">${ic('trash',15)}</button></div>`).join('')||empty('plan','Bu kun uchun reja hali yoʻq. Tayyor gʻoyadan boshlang.')}</div>
+ <div class="card"><div class="tt"><h3>Kun yakuni</h3><b>${pl.filter(x=>x.done).length} / ${pl.length}</b></div><div class="bar"><i style="width:${pct}%"></i></div><p class="mu" style="margin:8px 0 0">${pct===100&&pl.length?'Ajoyib! Barcha rejalaringiz bajarildi.':pl.length?'Har bir kichik qadam hisobga olinadi.':'Reja qoʻshganingizda taraqqiyot shu yerda koʻrinadi.'}</p></div>`}
 
-function tasksV(){const l=[...S.tasks].sort((a,b)=>a.done-b.done||PR[a.pr]-PR[b.pr]);
-return `<h1 class='big' style='margin-top:6px'>Vazifalar</h1><div class='card'><div class='f'><input id='t-txt' placeholder='Yangi vazifa'><select id='t-pr' style='flex:none;width:auto'><option>yuqori</option><option selected>oddiy</option><option>past</option></select><input id='t-due' type='date' style='flex:none;width:auto'><button class='btn' data-a='addtask'>Qoʻshish</button></div></div><div class='card'>${l.map(taskRow).join('')||empty('tasks','Vazifalar yoʻq. Birinchisini qoʻshing.')}</div>`}
+function tasksV(){
+ const all=[...S.tasks].sort((a,b)=>a.done-b.done||PR[a.pr]-PR[b.pr]);
+ const overdue=all.filter(x=>!x.done&&x.due&&x.due<today()),active=all.filter(x=>!x.done&&!overdue.includes(x)),done=all.filter(x=>x.done);
+ const shown=taskFilter==='all'?all:taskFilter==='active'?active:taskFilter==='overdue'?overdue:done;
+ const ideas=['📖 20 daqiqa kitob oʻqish','🎓 Darsga tayyorlanish','🏃 15 daqiqa yurish','🧹 Xonani tartiblash'];
+ const progress=all.length?Math.round(done.length/all.length*100):0;
+ return `<div class="tr"><div class="g"><div class="mu">MINIMO · KUNLIK TARTIB</div><h1 class="big" style="margin:3px 0 0">Vazifalar</h1><p class="mu" style="margin:4px 0">Hammasini birdan emas — bittadan bajaramiz.</p></div><span class="tb">${ic('check',23)}</span></div>
+ <div class="card task-hero"><div class="tt"><div><div class="mu">Bugungi bajarilish</div><div style="font:700 34px 'Bricolage Grotesque'">${progress}%</div></div><div class="rg">${ringS(progress)}</div></div><div class="bar"><i style="width:${progress}%"></i></div><div class="mu" style="margin-top:8px">${done.length} bajarildi · ${active.length+overdue.length} ta qoldi</div></div>
+ <div class="card"><div class="task-compose"><input id="t-txt" maxlength="180" placeholder="Bitta kichik ishni yozing…"><button class="btn" data-a="addtask">+ Qoʻshish</button></div><div class="f" style="margin-top:9px"><select id="t-pr" style="max-width:145px"><option value="yuqori">Muhim</option><option value="oddiy" selected>Oddiy</option><option value="past">Shoshilmaydi</option></select><input id="t-due" type="date" style="max-width:165px"></div><div class="mu" style="margin-top:12px">Yozishga qiynalyapsizmi? Tayyor gʻoyani tanlang:</div><div class="quick-ideas">${ideas.map((x,i)=>`<button data-a="taskidea" data-id="${i}">${x}</button>`).join('')}</div></div>
+ <div class="task-filters">${[['all','Barchasi'],['active','Faol'],['overdue','Muddati oʻtgan'],['done','Bajarilgan']].map(x=>`<button class="task-filter ${taskFilter===x[0]?'active':''}" data-a="taskfilter" data-id="${x[0]}">${x[1]}</button>`).join('')}</div>
+ <div class="card">${shown.map(x=>`<div class="task-card ${x.done?'completed':''}"><button class="ck ${x.done?'on':''}" data-a="tgl" data-id="${x.id}" aria-label="Bajarildi">${x.done?ic('check',15):''}</button><div class="task-copy"><div class="task-title">${esc(x.txt)}</div><div class="task-meta">${x.due?'📅 '+x.due:'Muddat belgilanmagan'} · ${x.source==='telegram'?'Telegram':'MINIMO'}</div></div><span class="task-tag">${x.pr==='yuqori'?'Muhim':x.pr==='past'?'Keyinroq':'Oddiy'}</span><button class="ib mini" data-a="deltask" data-id="${x.id}" aria-label="Oʻchirish">${ic('trash',15)}</button></div>`).join('')||empty('tasks',taskFilter==='done'?'Hali bajarilgan vazifa yoʻq.':'Bu roʻyxat hozircha boʻsh.')}</div>`}
 
 
 function remindersV(){
@@ -401,6 +458,11 @@ async resume(){if(!G)return;const r=await SB.auth.signInWithPassword({email:G.em
 async signout(){await SB.auth.signOut()},
 async google(){const btn=document.querySelector('[data-a="google"]');if(btn){btn.disabled=true;btn.textContent='Google orqali ulanmoqda…'}try{const nm=((document.querySelector('#a-fn')?.value||'')+' '+(document.querySelector('#a-ln')?.value||'')).trim();try{if(nm)localStorage.setItem('minimo:pn',nm)}catch(e){}
 const {data,error}=await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://minimo-brown.vercel.app/',queryParams:{prompt:'select_account'}}});if(error)throw error;if(!data?.url)throw new Error('Google kirish sahifasiga yoʻnaltirish yaratilmadi.');}catch(error){amsg(/not enabled|Unsupported provider/i.test(error.message)?'Google orqali kirish Supabase’da yoqilmagan. Authentication → Providers → Google sozlamasini tekshiring.':'Google orqali kirishda xatolik: '+(error.message||'Nomaʼlum xato'),1);if(btn){btn.disabled=false;btn.innerHTML='<span>Google bilan davom etish</span>'}}},
+calmove(id){calOffset+=Number(id);const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+calOffset);const max=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();if(calSelected.slice(0,7)!==d.getFullYear()+'-'+pad(d.getMonth()+1))calSelected=calDate(d.getFullYear(),d.getMonth(),Math.min(new Date().getDate(),max));R()},
+calpick(id){calSelected=id;const d=new Date(id+'T12:00:00'),now=new Date();calOffset=(d.getFullYear()-now.getFullYear())*12+d.getMonth()-now.getMonth();R()},
+quickplan(id){const a=[['Kitob oʻqish','19:00'],['Dars tayyorlash','16:00'],['Sport','07:00'],['Xonani tartiblash','18:00'],['Dam olish','21:00']][Number(id)];const x={id:uuid(),t:a[1],txt:a[0],d:calSelected,done:false};S.plan.push(x);save();R();SB.from('plan_items').insert(row.p(x)).then(fail);toast('Rejaga qoʻshildi.')},
+taskfilter(id){taskFilter=id;R()},
+taskidea(id){const a=['20 daqiqa kitob oʻqish','Darsga tayyorlanish','15 daqiqa yurish','Xonani tartiblash'][Number(id)];addTask(a,'oddiy','');R();toast('Tayyor vazifa qoʻshildi.')},
 go(id){view=id;if(id==='chat')cur=null;exp='';ed=null;R();scrollTo(0,0)},
 voice:startVoice,vstop:stopVoice,
 pp(id){pv=id;document.querySelectorAll('.pcard').forEach(b=>b.classList.toggle('on',b.dataset.id===id));const o=$('#pok');if(o)o.disabled=false;mEmo(PF[id].emo,60000)},
@@ -447,7 +509,7 @@ mk(i){addTask(chat().msgs[i].t.slice(0,120),'oddiy','');toast('Vazifa qoʻshildi
 addtask(){const v=$('#t-txt').value.trim();if(!v){toast('Vazifa matnini kiriting.');return}addTask(v,$('#t-pr').value,$('#t-due').value);R()},
 async tgl(id,b){const x=S.tasks.find(t=>t.id===id);x.done=!x.done;if(x.done){mark();burst(b)}save();R();if(x.source==='telegram'){const {error}=await SB.functions.invoke('telegram-sync',{body:{action:'task_complete',id}});if(error){toast('Telegram vazifasini yangilab boʻlmadi.');await pull();R()}}else SB.from('tasks').update({done:x.done}).eq('id',id).then(fail)},
 async deltask(id){const x=S.tasks.find(t=>t.id===id);S.tasks=S.tasks.filter(t=>t.id!==id);save();R();if(x?.source==='telegram'){const {error}=await SB.functions.invoke('telegram-sync',{body:{action:'task_delete',id}});if(error){toast('Telegram vazifasini oʻchira olmadim.');await pull();R()}}else SB.from('tasks').delete().eq('id',id).then(fail)},
-addplan(){const v=$('#p-txt').value.trim();if(!v){toast('Reja matnini kiriting.');return}const x={id:uuid(),t:$('#p-t').value||'09:00',txt:v,d:today(),done:false};S.plan.push(x);save();R();SB.from('plan_items').insert(row.p(x)).then(fail)},
+addplan(){const v=$('#p-txt').value.trim();if(!v){toast('Reja matnini kiriting.');return}const x={id:uuid(),t:$('#p-t').value||'09:00',txt:v,d:calSelected||today(),done:false};S.plan.push(x);save();R();SB.from('plan_items').insert(row.p(x)).then(fail)},
 tglp(id,b){const x=S.plan.find(t=>t.id===id);x.done=!x.done;if(x.done){mark();burst(b)}save();R();SB.from('plan_items').update({done:x.done}).eq('id',id).then(fail)},
 delplan(id){S.plan=S.plan.filter(t=>t.id!==id);save();R();SB.from('plan_items').delete().eq('id',id).then(fail)},
 addmem(){const v=$('#m-txt').value.trim();if(!v){toast('Yozuv matnini kiriting.');return}const x={id:uuid(),cat:$('#m-cat').value,txt:v};S.memory.push(x);save();R();SB.from('memories').insert(row.m(x)).then(fail)},
