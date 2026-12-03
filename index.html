@@ -267,7 +267,7 @@ return `<h1 class='big' style='margin-top:6px'>Xotira</h1><p class='mu' style='m
 <div class='card'>${S.memory.map(m=>`<div class='row'><span class='chip'>${m.cat}</span><div class='g'>${ed===m.id?`<input id='m-ed' value='${esc(m.txt)}'>`:esc(m.txt)}</div>${ed===m.id?`<button class='btn' data-a='savemem' data-id='${m.id}'>Saqlash</button>`:`<button class='ib mini' data-a='editmem' data-id='${m.id}' aria-label='Tahrirlash'>${ic('edit',16)}</button>`}<button class='ib mini' data-a='delmem' data-id='${m.id}' aria-label='Oʻchirish'>${ic('trash',16)}</button></div>`).join('')||empty('mem','Xotira boʻsh. Yuqoridan birinchi yozuvni qoʻshing.')}</div>
 <div class='f' style='margin-top:14px'><button class='btn s' data-a='expo'>Eksport (JSON)</button></div>${exp?`<div class='card'><textarea readonly onfocus='this.select()'>${esc(exp)}</textarea><button class='btn' data-a='copy'>Nusxalash</button></div>`:''}`}
 
-function calDate(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d)}
+function calDate(y,m,d){return ds(new Date(y,m,d))}
 function calView(){
  const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+calOffset);
  const y=base.getFullYear(),m=base.getMonth(),monthName=MO[m]+' '+y;
