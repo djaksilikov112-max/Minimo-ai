@@ -430,7 +430,7 @@ const down=()=>setTimeout(()=>scrollTo(0,document.body.scrollHeight),60);
 const CP=new Map();
 const dbmsg=async(c,m)=>{try{if(CP.get(c.id))await CP.get(c.id);const r=await SB.from('messages').insert({id:m.id,conversation_id:c.id,role:m.r==='u'?'user':'assistant',content:m.t});if(r.error)toast('Suhbatni saqlab boʻlmadi: '+r.error.message)}catch(e){}};
 async function callAI(hist,vo){const {data,error}=await SB.functions.invoke('chat',{body:{messages:hist,voice:!!vo,persona:S.persona}});if(data&&data.text)return {ok:1,t:data.text,emo:data.emotion};let em=error?error.message:'nomaʼlum xato';try{if(error&&error.context)em=(await error.context.json()).error||em}catch(e){}return {ok:0,t:em}}
-const toHist=c=>c.msgs.filter(m=>m.r==='u'||m.r==='a').map(m=>({role:m.r==='a'?'assistant':'user',text:m.t}));
+const toHist=c=>{const h=c.msgs.filter(m=>m.r==='u'||m.r==='a').map(m=>({role:m.r==='a'?'assistant':'user',text:m.t}));if(S.mem&&S.memory.length){const saved=S.memory.slice(-30).map(m=>'['+m.cat+'] '+m.txt).join('\n');h.unshift({role:'user',text:'MINIMO XOTIRASI — foydalanuvchi avval saqlashga ruxsat bergan maʼlumotlar. Suhbatda mos kelganda hisobga ol; mos kelmasa tilga olma. Notoʻgʻri yoki eskirgan boʻlishi mumkin, zarur boʻlsa aniqlashtir.\n'+saved});}return h};
 let SID='';
 async function warm(){try{const {data:{session}}=await SB.auth.getSession();if(!session)return;const h={'Content-Type':'application/json','Authorization':'Bearer '+session.access_token};['chat','speak','listen'].forEach(n=>fetch(FN+'/'+n,{method:'POST',headers:h,body:JSON.stringify({ping:1})}).catch(()=>{}))}catch(e){}}
 async function streamAI(hist,vo,onD){
