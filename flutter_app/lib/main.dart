@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 const supabaseUrl = 'https://isyqbtokjwbiphjhowxj.supabase.co';
 const supabaseKey = 'sb_publishable_FMRbtT0Be_ZRgN2SAF8PVQ_ON7mFLCD';
 const authRedirect = 'minimo://login-callback/';
 const orange = Color(0xFFF28C28);
-const secureStorage = FlutterSecureStorage();
 final sb = Supabase.instance.client;
 
 Future<void> main() async {
@@ -51,90 +49,79 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final email = TextEditingController(text: 'djaksilikov112@gmail.com'), password = TextEditingController(), code = TextEditingController();
-  bool busy = false, sent = false, rememberPassword = true;
+  bool busy = false;
   String message = '';
 
-  @override
-  void initState() {
-    super.initState();
-    _loadSavedLogin();
-  }
-
-  Future<void> _loadSavedLogin() async {
-    try {
-      final savedEmail = await secureStorage.read(key: 'minimo_login_email');
-      final savedPassword = await secureStorage.read(key: 'minimo_login_password');
-      if (!mounted) return;
-      if (savedEmail != null && savedEmail.isNotEmpty) email.text = savedEmail;
-      if (savedPassword != null && savedPassword.isNotEmpty) password.text = savedPassword;
-    } catch (_) {
-      // Secure storage may be unavailable on some devices; manual login remains available.
-    }
-  }
-
-  Future<void> _saveLoginDetails() async {
-    try {
-      await secureStorage.write(key: 'minimo_login_email', value: email.text.trim());
-      if (rememberPassword && password.text.isNotEmpty) {
-        await secureStorage.write(key: 'minimo_login_password', value: password.text);
-      } else {
-        await secureStorage.delete(key: 'minimo_login_password');
-      }
-    } catch (_) {
-      if (mounted) setState(() => message = 'Kirish amalga oshdi, lekin parolni qurilmada saqlab bo‘lmadi.');
-    }
-  }
-  Future<void> run(Future<void> Function() fn) async {
+  Future<void> signInWithGoogle() async {
     setState(() { busy = true; message = ''; });
-    try { await fn(); } on AuthException catch (e) { if (mounted) setState(() => message = e.message); }
-    catch (e) { if (mounted) setState(() => message = e.toString()); }
-    finally { if (mounted) setState(() => busy = false); }
+    try {
+      await sb.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: authRedirect,
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
+    } on AuthException catch (e) {
+      if (mounted) setState(() => message = e.message);
+    } catch (e) {
+      if (mounted) setState(() => message = 'Google orqali kirishda xatolik: ' + e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
-  Future<void> login() => run(() async {
-    await sb.auth.signInWithPassword(email: email.text.trim(), password: password.text);
-    await _saveLoginDetails();
-  });
-  Future<void> sendCode() => run(() async {
-    if (email.text.trim().isEmpty) throw Exception('Emailni kiriting.');
-    await sb.auth.signInWithOtp(email: email.text.trim(), shouldCreateUser: false, emailRedirectTo: authRedirect);
-    if (mounted) setState(() { sent = true; message = 'Kod emailingizga yuborildi.'; });
-  });
-  Future<void> verify() => run(() async {
-    await sb.auth.verifyOTP(email: email.text.trim(), token: code.text.trim(), type: OtpType.email);
-  });
+
   @override
-  void dispose() { email.dispose(); password.dispose(); code.dispose(); super.dispose(); }
-  @override
-  Widget build(BuildContext context) => Scaffold(body: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 430), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const SizedBox(height: 35),
-    const CircleAvatar(radius: 45, backgroundColor: orange, child: Icon(Icons.cloud_rounded, size: 55, color: Colors.black87)),
-    const SizedBox(height: 15),
-    const Text('MINIMO', textAlign: TextAlign.center, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 2)),
-    const Text('Sizning shaxsiy AI yordamchingiz', textAlign: TextAlign.center),
-    const SizedBox(height: 30),
-    TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email')),
-    const SizedBox(height: 10),
-    TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Parol')),
-    CheckboxListTile(
-      contentPadding: EdgeInsets.zero,
-      value: rememberPassword,
-      activeColor: orange,
-      onChanged: busy ? null : (v) => setState(() => rememberPassword = v ?? false),
-      title: const Text('Parolni ushbu telefonda xavfsiz saqlash'),
-      subtitle: const Text('Faqat muvaffaqiyatli kirgandan keyin saqlanadi.'),
-      controlAffinity: ListTileControlAffinity.leading,
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 35),
+                const CircleAvatar(
+                  radius: 45,
+                  backgroundColor: orange,
+                  child: Icon(Icons.cloud_rounded, size: 55, color: Colors.black87),
+                ),
+                const SizedBox(height: 15),
+                const Text(
+                  'MINIMO',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 2),
+                ),
+                const Text('Sizning shaxsiy AI yordamchingiz', textAlign: TextAlign.center),
+                const SizedBox(height: 30),
+                FilledButton.icon(
+                  onPressed: busy ? null : signInWithGoogle,
+                  icon: const Icon(Icons.g_mobiledata_rounded, size: 30),
+                  label: Text(busy ? 'Google ochilmoqda…' : 'Google akkaunt bilan kirish'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black87,
+                    padding: const EdgeInsets.all(16),
+                  ),
+                ),
+                if (message.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                  ),
+                const SizedBox(height: 12),
+                const Text(
+                  'MINIMO’ga Google akkauntingiz orqali xavfsiz kiring.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     ),
-    const SizedBox(height: 6),
-    FilledButton(onPressed: busy ? null : login, style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.black, padding: const EdgeInsets.all(15)), child: Text(busy ? 'Kutilmoqda…' : 'Kirish')),
-    OutlinedButton(onPressed: busy ? null : sendCode, child: const Text('Mavjud emailga kod yuborish')),
-    if (sent) ...[
-      TextField(controller: code, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: '6 xonali kod')),
-      FilledButton(onPressed: busy ? null : verify, child: const Text('Kodni tasdiqlash')),
-    ],
-    if (message.isNotEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red))),
-    const Text('Mavjud MINIMO akkauntingizga bogʻlangan emaildan foydalaning. Yangi hisob ochmang.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
-  ]))))));
+  );
 }
 
 class MainPage extends StatefulWidget {
