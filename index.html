@@ -129,7 +129,7 @@ let TG_LINK={loaded:false,connected:false,link:null,code:null,expires:null,loadi
 const SB=window.supabase.createClient('https://isyqbtokjwbiphjhowxj.supabase.co','sb_publishable_FMRbtT0Be_ZRgN2SAF8PVQ_ON7mFLCD');let U=null,ready=false,lastId=null;let authOtpSent=false,otpPending='',emailChangePending='';
 const FN='https://isyqbtokjwbiphjhowxj.supabase.co/functions/v1',KEY='sb_publishable_FMRbtT0Be_ZRgN2SAF8PVQ_ON7mFLCD';
 const KEYN=()=>'minimo:'+(U?U.id:'anon');
-const blank=()=>({name:'',theme:S.theme||'auto',tasks:[],plan:[],memory:[],chats:[],mem:true,tts:false,notif:false,act:[],tx:[],bud:{},goals:[],persona:'',life:[],lp:{}});
+const blank=()=>({name:'',theme:S.theme||'auto',tasks:[],plan:[],memory:[],chats:[],mem:true,tts:false,notif:false,act:[],tx:[],bud:{},goals:[],habits:[],habitLogs:[],persona:'',life:[],lp:{}});
 function load(){S=blank();try{Object.assign(S,JSON.parse(localStorage.getItem(KEYN())||'{}'))}catch(e){}if(!S.name)S.name=(U.user_metadata&&U.user_metadata.name)||U.email.split('@')[0];if(U.user_metadata&&U.user_metadata.persona)S.persona=U.user_metadata.persona;if(U.user_metadata&&U.user_metadata.life)S.lp=U.user_metadata.life}
 const save=()=>{try{localStorage.setItem(KEYN(),JSON.stringify(S))}catch(e){}};
 const amsg=(t,err)=>{const m=$('#amsg');if(m){m.textContent=t;m.className=err?'od':'mu'}};
@@ -430,7 +430,7 @@ expo(){exp=JSON.stringify(S.memory,null,1);R()},expall(){exp=JSON.stringify(S,nu
 copy(){navigator.clipboard.writeText(exp).then(()=>toast('Nusxalandi.'),()=>toast('Nusxalab boʻlmadi. Matnni belgilab, qoʻlda nusxalang.'))},
 name(){const v=$('#nm').value.trim();if(v){S.name=v;save();prof({name:v});toast('Saqlandi.')}},
 theme(id){S.theme=id;save();R();prof({theme:id})},permmem(){S.mem=!S.mem;save();R();prof({memory_enabled:S.mem})},
-async wipe(){if(!wipe){wipe=1;R();return}await audit('wipe_all');await Promise.all(['tasks','plan_items','memories','conversations','transactions','budgets','goals','life_logs'].map(t=>SB.from(t).delete().eq('user_id',U.id)));try{localStorage.removeItem(KEYN())}catch(e){}S={...blank(),name:S.name};wipe=0;exp='';view='home';R()}};
+async wipe(){if(!wipe){wipe=1;R();return}await audit('wipe_all');await Promise.all(['tasks','plan_items','memories','conversations','transactions','budgets','goals','life_logs','habits','habit_logs'].map(t=>SB.from(t).delete().eq('user_id',U.id)));try{localStorage.removeItem(KEYN())}catch(e){}S={...blank(),name:S.name};wipe=0;exp='';view='home';R()}};
 Object.assign(A,{
 async tgconnect(){if(TG_LINK.loading)return;TG_LINK.loading=true;R();const {data,error}=await SB.functions.invoke('telegram-link',{body:{action:'create'}});TG_LINK.loading=false;if(error||!data?.code){toast(data?.error||error?.message||'Telegram kodini yaratib boʻlmadi.');R();return}TG_LINK.code=data.code;TG_LINK.expires=data.expires_at;R()},
 async tgrefresh(){TG_LINK.loading=true;const {data,error}=await SB.functions.invoke('telegram-link',{method:'GET'});TG_LINK.loading=false;if(error){toast('Ulanish holatini tekshirib boʻlmadi.');return}TG_LINK.loaded=true;TG_LINK.connected=!!data?.connected;TG_LINK.link=data?.link||null;if(TG_LINK.connected){TG_LINK.code=null;toast('Telegram ulangan!')}R()}
