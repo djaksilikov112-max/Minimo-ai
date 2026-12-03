@@ -241,7 +241,8 @@ async function saveLife(kind,value,at,detail=''){
  if(error){toast('Qayd saqlanmadi: '+error.message);return false}
  x.id=data.id;S.life.unshift(x);save();return true
 }
-\nfunction home(){const t=today(),ot=S.tasks.filter(x=>!x.done),od=ot.filter(x=>x.due&&x.due<t),pl=S.plan.filter(x=>x.d===t).sort((a,b)=>a.t.localeCompare(b.t));
+
+function home(){const t=today(),ot=S.tasks.filter(x=>!x.done),od=ot.filter(x=>x.due&&x.due<t),pl=S.plan.filter(x=>x.d===t).sort((a,b)=>a.t.localeCompare(b.t));
 const td=S.tasks.filter(x=>x.done).length,pd=pl.filter(x=>x.done).length,all=S.tasks.length+pl.length,dn=td+pd,pc=all?Math.round(dn/all*100):0;
 const tp=S.tasks.length?Math.round(td/S.tasks.length*100):0,pp=pl.length?Math.round(pd/pl.length*100):0;
 const top=[...ot].sort((a,b)=>PR[a.pr]-PR[b.pr]).slice(0,3);
@@ -357,7 +358,8 @@ function lifeV(){
  <div class="card"><div class="tt"><h3>Bugungi qaydlar</h3><span class="chip">${todayRows.length}</span></div>${todayRows.map(x=>`<div class="row"><div class="g"><b>${lifeLabel[x.kind]||x.kind}</b><div class="mu">${Number(x.v).toLocaleString('uz-UZ')} ${lifeUnit[x.kind]||''} · ${new Date(x.at).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}${x.d?.note?' · '+esc(x.d.note):''}</div></div><button class="ib mini" data-a="lifedel" data-id="${x.id}" aria-label="O‘chirish">${ic('trash',15)}</button></div>`).join('')||empty('life','Bugun hali qayd yo‘q. Birinchi ko‘rsatkichni kiriting.')}</div>
  <div class="card"><h3>Maqsadlar</h3><p class="mu">Suv va qadamlar uchun kunlik maqsad belgilang.</p><div class="f" style="margin-top:8px"><label class="g"><span class="mu">Suv (ml)</span><input id="lg-water" type="number" min="0" value="${S.lp?.wat||''}" placeholder="2000"></label><label class="g"><span class="mu">Qadam</span><input id="lg-steps" type="number" min="0" value="${S.lp?.stp||''}" placeholder="8000"></label></div><button class="btn s" data-a="lifegoal" style="width:100%;margin-top:9px">Maqsadlarni saqlash</button></div>`;
 }
-\nfunction finV(){const mk=mkey(fmo),dd=new Date();dd.setDate(1);dd.setMonth(dd.getMonth()+fmo);const {tx,inc,ou,bc}=finM(mk);
+
+function finV(){const mk=mkey(fmo),dd=new Date();dd.setDate(1);dd.setMonth(dd.getMonth()+fmo);const {tx,inc,ou,bc}=finM(mk);
 const cats=FEXP.filter(c=>bc[c]||S.bud[c]),mx=Math.max(1,...cats.map(c=>Math.max(bc[c]||0,S.bud[c]||0)));
 const bars=cats.map(c=>{const sp=bc[c]||0,l=S.bud[c]||0,over=l&&sp>l;return `<div class='fb'><div class='fh'><span>${c}</span><span class='${over?'od':'mu'}'>${fmt(sp)}${l?' / '+fmt(l):''}</span></div><div class='bar'><i style='width:${Math.min(100,sp/(l||mx)*100)}%;${over?'background:var(--er)':''}'></i></div></div>`}).join('');
 return `<h1 class='big' style='margin-top:6px'>Moliya</h1>
@@ -512,7 +514,8 @@ try{await navigator.serviceWorker.register('/sw.js')}catch(e){}S.notif=true;save
 say(i){unlock();speak(chat().msgs[i].t)},cp(i){navigator.clipboard.writeText(chat().msgs[i].t).then(()=>toast('Nusxalandi.'),()=>toast('Nusxalab boʻlmadi.'))},
 open(id){cur=id;R();down()},back(){cur=null;R()},newchat(){cur=null;R()},
 ft(id){ftype=id;R()},fm(id){fmo=Math.min(0,fmo+(+id));R()},
-golife(id){lifeKind=['run','meal','sleep'].includes(id)?id:'water';view='life';R();scrollTo(0,0)},\nwadd(id){saveLife('water',Number(id)||250,new Date().toISOString()).then(ok=>{if(ok){toast('250 ml suv qayd etildi.');R()}})},\naddtx(){const a=+$('#f-a').value;if(!(a>0)){toast('Summani kiriting.');return}const x={id:uuid(),kind:ftype,amt:a,cat:$('#f-c').value,note:$('#f-n').value.trim(),d:$('#f-d').value||today()};S.tx.push(x);save();R();SB.from('transactions').insert({id:x.id,kind:x.kind,amount:x.amt,category:x.cat,note:x.note,tx_date:x.d}).then(fail)},
+golife(id){lifeKind=['run','meal','sleep'].includes(id)?id:'water';view='life';R();scrollTo(0,0)},
+wadd(id){saveLife('water',Number(id)||250,new Date().toISOString()).then(ok=>{if(ok){toast('250 ml suv qayd etildi.');R()}})},\naddtx(){const a=+$('#f-a').value;if(!(a>0)){toast('Summani kiriting.');return}const x={id:uuid(),kind:ftype,amt:a,cat:$('#f-c').value,note:$('#f-n').value.trim(),d:$('#f-d').value||today()};S.tx.push(x);save();R();SB.from('transactions').insert({id:x.id,kind:x.kind,amount:x.amt,category:x.cat,note:x.note,tx_date:x.d}).then(fail)},
 
 async remindadd(){const title=$('#r-title')?.value.trim(),raw=$('#r-at')?.value,repeat=$('#r-repeat')?.value||'none';if(!title||!raw){toast('Eslatma matni va vaqtini kiriting.');return}const at=new Date(raw);if(Number.isNaN(at.getTime())||at.getTime()<=Date.now()){toast('Eslatma vaqti kelajakda boʻlishi kerak.');return}const {data,error}=await SB.from('reminders').insert({user_id:U.id,title,remind_at:at.toISOString(),repeat_rule:repeat}).select().single();if(error){toast('Eslatma saqlanmadi: '+error.message);return}S.reminders.push({id:data.id,title:data.title,at:data.remind_at,repeat:data.repeat_rule,done:false});save();R();toast('Eslatma saqlandi.')},
 async reminddone(id){const {error}=await SB.from('reminders').update({completed:true}).eq('id',id);if(error){toast('Yangilanmadi: '+error.message);return}const x=S.reminders.find(x=>x.id===id);if(x)x.done=true;save();R()},
