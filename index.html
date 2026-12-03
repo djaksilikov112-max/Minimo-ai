@@ -203,7 +203,7 @@ const QUOTES=['Kichik qadam ham harakatsizlikdan yaxshiroq. Bugun bittasini baja
 const PROMPTS=['Bugungi rejamni tuz','Menga motivatsiya ber','Rasmiy xat yozishga yordam ber','Imtihonga tayyorlanish rejasi','Pulni tejash boʻyicha maslahat'];
 const NAVD=[['home','Bosh sahifa'],['chat','AI Chat'],['plan','Kunlik reja'],['tasks','Vazifalar'],['habits','Odatlar'],['reminders','Eslatmalar'],['fin','Moliya'],['life','Life'],['mem','Xotira']];
 const NAVM=[['home','Bosh'],['plan','Reja'],['tasks','Vazifa'],['life','Life'],['set','Sozlama']];
-const SOON=[['Aloqa','chat'],['Taqvim','plan'],['Oʻqish','book'],['Ish','work'],['Hisobot','chart']];
+const SOON=[['Aloqa','chat','chat'],['Taqvim','plan','plan'],['Oʻqish','book'],['Ish','work'],['Hisobot','chart']];
 const PR={yuqori:0,oddiy:1,past:2};
 const chat=()=>S.chats.find(c=>c.id===cur);
 const empty=(i,t)=>`<div class='empty'>${ic(i,30)}<p>${t}</p></div>`;
@@ -227,7 +227,21 @@ const bubbleMsg=()=>{const fn=S.name.split(' ')[0],t=today(),od=S.tasks.filter(x
  return `${fn}, bugun ${op} ta vazifa bor. Siz uddalaysiz!`};
 const arc=p=>`<svg class='arc' viewBox='0 0 300 160'><path d='M24 150A126 126 0 0 1 276 150' fill='none' stroke='var(--ln)' stroke-width='12' stroke-linecap='round'/><path d='M24 150A126 126 0 0 1 276 150' fill='none' stroke='#F28C28' stroke-width='12' stroke-linecap='round' stroke-dasharray='${(396*p/100).toFixed(1)} 500'/></svg>`;
 const cir=(i,l,a,id,sub)=>`<button class='cir' data-a='${a}' data-id='${id}'><span class='cb'>${ic(i,22)}</span><b>${l}</b><small>${sub}</small></button>`;
-function home(){const t=today(),ot=S.tasks.filter(x=>!x.done),od=ot.filter(x=>x.due&&x.due<t),pl=S.plan.filter(x=>x.d===t).sort((a,b)=>a.t.localeCompare(b.t));
+
+let lifeKind='water';
+const lifeLabel={water:'Suv',meal:'Ovqat',steps:'Qadamlar',sleep:'Uyqu',run:'Yugurish',heart:'Yurak urishi'};
+const lifeUnit={water:'ml',meal:'kkal',steps:'qadam',sleep:'soat',run:'km',heart:'bpm'};
+const lsum=(kind,date=today())=>S.life.filter(x=>x.kind===kind&&ds(new Date(x.at))===date).reduce((a,x)=>a+(+x.v||0),0);
+const lastSleep=()=>S.life.filter(x=>x.kind==='sleep').sort((a,b)=>new Date(b.at)-new Date(a.at))[0]||null;
+const hm=v=>{const n=Number(v)||0;return Math.floor(n)+' soat '+Math.round((n%1)*60)+' daq.'};
+const km=v=>(Number(v)||0).toFixed(1);
+async function saveLife(kind,value,at,detail=''){
+ const x={id:uuid(),kind,at:at||new Date().toISOString(),v:Number(value),d:detail?{note:detail}:{ }};
+ const {data,error}=await SB.from('life_logs').insert({user_id:U.id,kind:x.kind,at:x.at,value:x.v,data:x.d}).select().single();
+ if(error){toast('Qayd saqlanmadi: '+error.message);return false}
+ x.id=data.id;S.life.unshift(x);save();return true
+}
+\nfunction home(){const t=today(),ot=S.tasks.filter(x=>!x.done),od=ot.filter(x=>x.due&&x.due<t),pl=S.plan.filter(x=>x.d===t).sort((a,b)=>a.t.localeCompare(b.t));
 const td=S.tasks.filter(x=>x.done).length,pd=pl.filter(x=>x.done).length,all=S.tasks.length+pl.length,dn=td+pd,pc=all?Math.round(dn/all*100):0;
 const tp=S.tasks.length?Math.round(td/S.tasks.length*100):0,pp=pl.length?Math.round(pd/pl.length*100):0;
 const top=[...ot].sort((a,b)=>PR[a.pr]-PR[b.pr]).slice(0,3);
@@ -330,7 +344,20 @@ function habitsV(){
  '<div class="card"><h3>Qisqa hisobot</h3><p class="mu">Oxirgi 7 kun ichida jami '+S.habitLogs.filter(x=>days.includes(x.date)).length+' ta bajarilgan odat qayd etildi.</p></div>';
 }
 
-function finV(){const mk=mkey(fmo),dd=new Date();dd.setDate(1);dd.setMonth(dd.getMonth()+fmo);const {tx,inc,ou,bc}=finM(mk);
+
+function lifeV(){
+ const kinds=['water','meal','steps','sleep','run','heart'];
+ const todayRows=S.life.filter(x=>ds(new Date(x.at))===today()).sort((a,b)=>new Date(b.at)-new Date(a.at));
+ const totals=kinds.map(k=>({k,v:lsum(k)}));
+ const fields={water:'Suv miqdori (ml)',meal:'Kaloriya (kkal)',steps:'Qadamlar soni',sleep:'Uyqu (soat)',run:'Masofa (km)',heart:'Yurak urishi (bpm)'};
+ const placeholders={water:'250',meal:'450',steps:'2500',sleep:'7.5',run:'2.0',heart:'72'};
+ return `<div class="tr"><div class="g"><div class="mu">MINIMO · SALOMATLIK VA FAOLLIK</div><h1 class="big" style="margin:3px 0 0">Life</h1><p class="mu" style="margin:4px 0">Kundalik ko‘rsatkichlaringizni qayd eting va kuzating.</p></div><span class="tb">${ic('life',23)}</span></div>
+ <div class="tiles">${totals.map(x=>`<div class="card tile"><span class="mu">${lifeLabel[x.k]}</span><b>${x.v.toLocaleString('uz-UZ')} <small>${lifeUnit[x.k]}</small></b><small>Bugun</small></div>`).join('')}</div>
+ <div class="card"><h3>Yangi qayd</h3><div class="f" style="margin-top:10px"><select id="l-kind" onchange="lifeKind=this.value" style="flex:1">${kinds.map(k=>`<option value="${k}" ${lifeKind===k?'selected':''}>${lifeLabel[k]}</option>`).join('')}</select><input id="l-value" type="number" min="0" step="any" inputmode="decimal" placeholder="${placeholders[lifeKind]}" style="flex:1"></div><p class="mu" id="l-unit" style="margin:6px 2px">${fields[lifeKind]}</p><input id="l-note" maxlength="160" placeholder="Izoh (ixtiyoriy)"><button class="btn" data-a="lifeadd" style="width:100%;margin-top:9px">Qaydni saqlash</button></div>
+ <div class="card"><div class="tt"><h3>Bugungi qaydlar</h3><span class="chip">${todayRows.length}</span></div>${todayRows.map(x=>`<div class="row"><div class="g"><b>${lifeLabel[x.kind]||x.kind}</b><div class="mu">${Number(x.v).toLocaleString('uz-UZ')} ${lifeUnit[x.kind]||''} · ${new Date(x.at).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}${x.d?.note?' · '+esc(x.d.note):''}</div></div><button class="ib mini" data-a="lifedel" data-id="${x.id}" aria-label="O‘chirish">${ic('trash',15)}</button></div>`).join('')||empty('life','Bugun hali qayd yo‘q. Birinchi ko‘rsatkichni kiriting.')}</div>
+ <div class="card"><h3>Maqsadlar</h3><p class="mu">Suv va qadamlar uchun kunlik maqsad belgilang.</p><div class="f" style="margin-top:8px"><label class="g"><span class="mu">Suv (ml)</span><input id="lg-water" type="number" min="0" value="${S.lp?.wat||''}" placeholder="2000"></label><label class="g"><span class="mu">Qadam</span><input id="lg-steps" type="number" min="0" value="${S.lp?.stp||''}" placeholder="8000"></label></div><button class="btn s" data-a="lifegoal" style="width:100%;margin-top:9px">Maqsadlarni saqlash</button></div>`;
+}
+\nfunction finV(){const mk=mkey(fmo),dd=new Date();dd.setDate(1);dd.setMonth(dd.getMonth()+fmo);const {tx,inc,ou,bc}=finM(mk);
 const cats=FEXP.filter(c=>bc[c]||S.bud[c]),mx=Math.max(1,...cats.map(c=>Math.max(bc[c]||0,S.bud[c]||0)));
 const bars=cats.map(c=>{const sp=bc[c]||0,l=S.bud[c]||0,over=l&&sp>l;return `<div class='fb'><div class='fh'><span>${c}</span><span class='${over?'od':'mu'}'>${fmt(sp)}${l?' / '+fmt(l):''}</span></div><div class='bar'><i style='width:${Math.min(100,sp/(l||mx)*100)}%;${over?'background:var(--er)':''}'></i></div></div>`}).join('');
 return `<h1 class='big' style='margin-top:6px'>Moliya</h1>
@@ -374,7 +401,7 @@ const authH=()=>`<div id='auth'><div class='card'><div class='mcw'>${MSVG(150)}<
 function render(){if(S.theme==='auto'||!S.theme)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=S.theme;
 if(!ready){$('#root').innerHTML='';return}
 if(!U){$('#root').innerHTML=authH();pobSync();return}
-$('#root').innerHTML=`<div class='app'><aside><div class='logo'>MINI<b>MO</b></div>${NAVD.map(n=>`<button class='nb ${view===n[0]?'on':''}' data-a='go' data-id='${n[0]}'>${ic(n[0])}${n[1]}</button>`).join('')}<div class='lb'>Tez orada</div>${SOON.map(s=>`<button class='nb' disabled>${ic(s[1])}${s[0]}</button>`).join('')}<span class='sp'></span><button class='nb ${view==='set'?'on':''}' data-a='go' data-id='set'>${ic('set')}Sozlamalar</button><button class='btn' data-a='voice' style='margin-top:6px'>Ovozli suhbat</button></aside><main class='wrap'>${V[view]()}</main></div><nav class='${view==='chat'?'hid':''}'><div class='np'>${NAVM.map(n=>`<button class='ni ${view===n[0]?'on':''}' data-a='go' data-id='${n[0]}' aria-label='${n[1]}'>${ic(n[0]==='mem'?'mem':n[0],20)}<span>${n[1]}</span></button>`).join('')}</div><button class='aib' data-a='go' data-id='chat' aria-label='AI Chat'>${ic('spark',26)}</button></nav>`;pobSync()}
+$('#root').innerHTML=`<div class='app'><aside><div class='logo'>MINI<b>MO</b></div>${NAVD.map(n=>`<button class='nb ${view===n[0]?'on':''}' data-a='go' data-id='${n[0]}'>${ic(n[0])}${n[1]}</button>`).join('')}<div class='lb'>Tez orada</div>${SOON.map(s=>`<button class='nb' ${s[2]?`data-a='go' data-id='${s[2]}'`: 'disabled'}>${ic(s[1])}${s[0]}${s[2]?'':'<small>Tez orada</small>'}</button>`).join('')}<span class='sp'></span><button class='nb ${view==='set'?'on':''}' data-a='go' data-id='set'>${ic('set')}Sozlamalar</button><button class='btn' data-a='voice' style='margin-top:6px'>Ovozli suhbat</button></aside><main class='wrap'>${V[view]()}</main></div><nav class='${view==='chat'?'hid':''}'><div class='np'>${NAVM.map(n=>`<button class='ni ${view===n[0]?'on':''}' data-a='go' data-id='${n[0]}' aria-label='${n[1]}'>${ic(n[0]==='mem'?'mem':n[0],20)}<span>${n[1]}</span></button>`).join('')}</div><button class='aib' data-a='go' data-id='chat' aria-label='AI Chat'>${ic('spark',26)}</button></nav>`;pobSync()}
 const R=()=>render();
 const down=()=>setTimeout(()=>scrollTo(0,document.body.scrollHeight),60);
 
@@ -485,7 +512,7 @@ try{await navigator.serviceWorker.register('/sw.js')}catch(e){}S.notif=true;save
 say(i){unlock();speak(chat().msgs[i].t)},cp(i){navigator.clipboard.writeText(chat().msgs[i].t).then(()=>toast('Nusxalandi.'),()=>toast('Nusxalab boʻlmadi.'))},
 open(id){cur=id;R();down()},back(){cur=null;R()},newchat(){cur=null;R()},
 ft(id){ftype=id;R()},fm(id){fmo=Math.min(0,fmo+(+id));R()},
-addtx(){const a=+$('#f-a').value;if(!(a>0)){toast('Summani kiriting.');return}const x={id:uuid(),kind:ftype,amt:a,cat:$('#f-c').value,note:$('#f-n').value.trim(),d:$('#f-d').value||today()};S.tx.push(x);save();R();SB.from('transactions').insert({id:x.id,kind:x.kind,amount:x.amt,category:x.cat,note:x.note,tx_date:x.d}).then(fail)},
+golife(id){lifeKind=['run','meal','sleep'].includes(id)?id:'water';view='life';R();scrollTo(0,0)},\nwadd(id){saveLife('water',Number(id)||250,new Date().toISOString()).then(ok=>{if(ok){toast('250 ml suv qayd etildi.');R()}})},\naddtx(){const a=+$('#f-a').value;if(!(a>0)){toast('Summani kiriting.');return}const x={id:uuid(),kind:ftype,amt:a,cat:$('#f-c').value,note:$('#f-n').value.trim(),d:$('#f-d').value||today()};S.tx.push(x);save();R();SB.from('transactions').insert({id:x.id,kind:x.kind,amount:x.amt,category:x.cat,note:x.note,tx_date:x.d}).then(fail)},
 
 async remindadd(){const title=$('#r-title')?.value.trim(),raw=$('#r-at')?.value,repeat=$('#r-repeat')?.value||'none';if(!title||!raw){toast('Eslatma matni va vaqtini kiriting.');return}const at=new Date(raw);if(Number.isNaN(at.getTime())||at.getTime()<=Date.now()){toast('Eslatma vaqti kelajakda boʻlishi kerak.');return}const {data,error}=await SB.from('reminders').insert({user_id:U.id,title,remind_at:at.toISOString(),repeat_rule:repeat}).select().single();if(error){toast('Eslatma saqlanmadi: '+error.message);return}S.reminders.push({id:data.id,title:data.title,at:data.remind_at,repeat:data.repeat_rule,done:false});save();R();toast('Eslatma saqlandi.')},
 async reminddone(id){const {error}=await SB.from('reminders').update({completed:true}).eq('id',id);if(error){toast('Yangilanmadi: '+error.message);return}const x=S.reminders.find(x=>x.id===id);if(x)x.done=true;save();R()},
@@ -524,6 +551,11 @@ Object.assign(A,{
 async tgconnect(){if(TG_LINK.loading)return;TG_LINK.loading=true;R();const {data,error}=await SB.functions.invoke('telegram-link',{body:{action:'create'}});TG_LINK.loading=false;if(error||!data?.code){toast(data?.error||error?.message||'Telegram kodini yaratib boʻlmadi.');R();return}TG_LINK.code=data.code;TG_LINK.expires=data.expires_at;R()},
 async tgrefresh(){TG_LINK.loading=true;const {data,error}=await SB.functions.invoke('telegram-link',{method:'GET'});TG_LINK.loading=false;if(error){toast('Ulanish holatini tekshirib boʻlmadi.');return}TG_LINK.loaded=true;TG_LINK.connected=!!data?.connected;TG_LINK.link=data?.link||null;if(TG_LINK.connected){TG_LINK.code=null;toast('Telegram ulangan!')}R()}
 });
+const LA={
+async lifeadd(){const kind=$('#l-kind')?.value||lifeKind,value=Number($('#l-value')?.value),note=$('#l-note')?.value.trim()||'';if(!(value>0)){toast('Noldan katta qiymat kiriting.');return}if(kind==='sleep'&&value>24){toast('Uyqu 24 soatdan oshmasligi kerak.');return}if(kind==='heart'&&(value<25||value>240)){toast('Yurak urishi qiymatini tekshiring.');return}if(await saveLife(kind,value,new Date().toISOString(),note)){lifeKind=kind;toast('Qayd saqlandi.');R()}},
+async lifedel(id){const {error}=await SB.from('life_logs').delete().eq('id',id).eq('user_id',U.id);if(error){toast('Qayd oʻchirilmadi: '+error.message);return}S.life=S.life.filter(x=>x.id!==id);save();R()},
+async lifegoal(){const wat=Math.max(0,Number($('#lg-water')?.value)||0),stp=Math.max(0,Number($('#lg-steps')?.value)||0);S.lp={...(S.lp||{}),wat,stp};save();const {error}=await SB.auth.updateUser({data:{life:S.lp}});if(error){toast('Maqsadlar qurilmada saqlandi, bulutga yozilmadi.')}else toast('Maqsadlar saqlandi.');R()}
+};
 Object.assign(A,LA);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){try{Promise.resolve(A[b.dataset.a](b.dataset.id,b)).catch(err=>{console.error(err);toast('Amal bajarilmadi: '+(err?.message||'Nomaʼlum xato'))})}catch(err){console.error(err);toast('Amal bajarilmadi: '+(err?.message||'Nomaʼlum xato'))}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='inp')A.send()});
