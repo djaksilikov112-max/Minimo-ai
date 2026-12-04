@@ -458,28 +458,28 @@ else{if(shown){msg.t=msg.t.trim();dbmsg(c,msg)}if(res.aborted){out={id:uuid(),r:
 save();R();down();return out}
 async function sendText(v){const spk=S.tts?mkSpeaker():null;await ask(v,0,spk)}
 
-const AU=new Audio();AU.addEventListener('playing',()=>{if(LS.txt){mset('speaking');if(vm){const e=$('#vs');if(e)e.textContent='MINIMO gapiryapti'}}});let tw=false;
+const AU=new Audio();AU.addEventListener('playing',()=>{if(LS.txt){mset('speaking');if(vm){const e=$('#vs');if(e)e.textContent='MINIMO gapiryapti'}}});let tw=false,ttsFallback=false;
 let AC=null,AN=null,AB=null,FB=null;
 function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();const sr=AC.createMediaElementSource(AU);AN=AC.createAnalyser();AN.fftSize=512;AN.smoothingTimeConstant=.6;AB=new Uint8Array(AN.fftSize);FB=new Uint8Array(AN.frequencyBinCount);sr.connect(AN);AN.connect(AC.destination)}catch(e){AC=null;AN=null}}
 const unlock=()=>{initAudio();try{AC&&AC.resume()}catch(e){}try{AU.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';AU.play().catch(()=>{})}catch(e){}};
 const stopAudio=()=>{try{AU.pause()}catch(e){}const f=AU.onended;AU.onended=null;if(f)f()};
-const voiceFor=()=>{const v=speechSynthesis.getVoices();return v.find(x=>/^uz/i.test(x.lang))||v.find(x=>/^tr/i.test(x.lang))||null};
+const detectSpeechLanguage=t=>{if(/[ҳў]/i.test(t)||/[ǵńóúı]/i.test(t))return 'kaa';if(/[әғқңөұүі]/i.test(t))return 'kk';if(/[а-яё]/i.test(t))return 'ru';return 'uz'};const voiceFor=t=>{const v=speechSynthesis.getVoices(),l=detectSpeechLanguage(t),p=l==='ru'?[/^ru/i]:l==='kk'?[/^kk/i,/^ru/i]:l==='kaa'?[/^uz/i,/^kk/i,/^tr/i]:[/^uz/i,/^tr/i];for(const re of p){const x=v.find(z=>re.test(z.lang));if(x)return x}return null};
 let vt=0;
 const norm=t=>t.replace(/[\u02bb\u02bc\u2019\u2018\u00b4`]/g,String.fromCharCode(39));
-async function ttsFetch(t){const {data,error}=await SB.functions.invoke('speak',{body:{text:norm(t),persona:S.persona}});if(data&&data.audio){if(data.voice&&!vt){vt=1;toast('AI ovozi: '+data.voice)}return 'data:'+(data.mime||'audio/wav')+';base64,'+data.audio}let em=error?error.message:(data&&data.error)||'TTS xatosi';try{if(error&&error.context)em=(await error.context.json()).error||em}catch(e){}throw new Error(em)}
+async function ttsFetch(t){const {data,error}=await SB.functions.invoke('speak',{body:{text:norm(t),persona:S.persona,language:detectSpeechLanguage(t)}});if(data&&data.audio){if(data.voice&&!vt){vt=1;toast('AI ovozi: '+data.voice)}return 'data:'+(data.mime||'audio/wav')+';base64,'+data.audio}let em=error?error.message:(data&&data.error)||'TTS xatosi';try{if(error&&error.context)em=(await error.context.json()).error||em}catch(e){}throw new Error(em)}
 function chunks(t){const s=t.replace(/[*#_`>]/g,'').replace(/\s+/g,' ').trim().replace(/([.!?])\s+/g,'$1|').split('|').map(x=>x.trim()).filter(Boolean);const o=[];let c='';for(const x of s){if(!o.length){o.push(x);continue}if((c+' '+x).length>220&&c){o.push(c);c=x}else c=c?c+' '+x:x}if(c)o.push(c);return o}
-function speakB(t,id){return new Promise(res=>{if(!('speechSynthesis' in window)){res();return}speechSynthesis.cancel();const parts=chunks(t);let i=0;const v=voiceFor();
-const next=()=>{if(id!==sp||i>=parts.length){res();return}const tx=parts[i++];LS.txt=tx;mset('speaking');const u=new SpeechSynthesisUtterance(tx);if(v){u.voice=v;u.lang=v.lang}else u.lang='uz-UZ';u.onboundary=e=>{LS.fb=performance.now();LS.fi=e.charIndex};u.onend=next;u.onerror=next;speechSynthesis.speak(u)};next()})}
+function speakB(t,id){return new Promise(res=>{if(!('speechSynthesis' in window)){res();return}speechSynthesis.cancel();const parts=chunks(t);let i=0;const v=null;
+const next=()=>{if(id!==sp||i>=parts.length){res();return}const tx=parts[i++],l=detectSpeechLanguage(tx),v=voiceFor(tx);LS.txt=tx;mset('speaking');const u=new SpeechSynthesisUtterance(tx);if(v){u.voice=v;u.lang=v.lang}else u.lang=l==='ru'?'ru-RU':l==='kk'||l==='kaa'?'kk-KZ':'uz-UZ';u.onboundary=e=>{LS.fb=performance.now();LS.fi=e.charIndex};u.onend=next;u.onerror=next;speechSynthesis.speak(u)};next()})}
 function mkSpeaker(){const id=++sp;try{speechSynthesis.cancel()}catch(e){}stopAudio();
 const q=[];let buf='',closed=false,wake=null;
-const push=t=>{t=t.trim();if(!t)return;const it={txt:t,p:ttsFetch(t)};it.p.catch(()=>{});q.push(it);if(wake)wake()};
+const push=t=>{t=t.trim();if(!t)return;const it={txt:t,p:ttsFallback?Promise.reject(new Error('fallback')):ttsFetch(t)};it.p.catch(()=>{});q.push(it);if(wake)wake()};
 const feed=d=>{buf+=d;let m;while((m=buf.match(/^([\s\S]*?[.!?]+)\s+([\s\S]*)$/))){push(m[1]);buf=m[2]}};
 const end=()=>{if(closed)return;push(buf);buf='';closed=true;if(wake)wake()};
 const done=(async()=>{let i=0;if(!vm)mset('thinking');
  for(;;){if(id!==sp)return;
   if(i>=q.length){if(closed)break;await new Promise(r=>{wake=r});wake=null;continue}
   const it=q[i++];let src;
-  try{src=await it.p}catch(e){if(!tw){tw=true;toast('ElevenLabs ovozi ishlamadi: '+e.message)}LS.txt='';continue}
+  try{src=await it.p}catch(e){ttsFallback=true;if(!tw){tw=true;toast('AI ovozi limiti tugadi yoki ulanmagan. Telefon ovozidan foydalaniladi.')}await speakB(it.txt,id);LS.txt='';continue}
   if(id!==sp)return;LS.txt=it.txt;await new Promise(res=>{AU.onended=res;AU.onerror=res;AU.src=src;AU.play().catch(res)})}
  if(id===sp){LS.txt='';mset('idle')}})();
 return {feed,end,done,id}}
